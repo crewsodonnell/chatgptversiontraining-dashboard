@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#111827" />
+  <meta name="description" content="A responsive, browser-based training evaluation and leaderboard portal." />
+  <title>Bulldog Evaluation Hub</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: { brand: { 50:'#fff4f4',100:'#ffe4e6',200:'#fecdd3',300:'#fda4af',400:'#fb7185',500:'#e11d48',600:'#be123c',700:'#9f1239',800:'#881337',900:'#4c0519' } },
+          boxShadow: { panel: '0 18px 45px rgba(0,0,0,.25)' }
+        }
+      }
+    }
+  </script>
+  <style>
+    :root { color-scheme: dark; }
+    html { scroll-behavior: smooth; }
+    body { background: #0b1120; }
+    .site-background {
+      background-image:
+        radial-gradient(circle at 14% 0%, rgba(225,29,72,.18), transparent 28rem),
+        radial-gradient(circle at 88% 18%, rgba(59,130,246,.10), transparent 27rem),
+        linear-gradient(180deg, #111827 0%, #0b1120 42%, #060a13 100%);
+    }
+    .grid-overlay {
+      background-image: linear-gradient(rgba(148,163,184,.04) 1px, transparent 1px), linear-gradient(90deg, rgba(148,163,184,.04) 1px, transparent 1px);
+      background-size: 28px 28px;
+      mask-image: linear-gradient(to bottom, black, transparent 65%);
+    }
+    .panel { background: rgba(17,24,39,.80); border: 1px solid rgba(148,163,184,.15); box-shadow: 0 18px 45px rgba(0,0,0,.22); backdrop-filter: blur(14px); }
+    .tab-active { color: #fff; background: #be123c; box-shadow: 0 6px 18px rgba(190,18,60,.30); }
+    .choice { transition: transform .15s ease, border-color .15s ease, background .15s ease, color .15s ease; }
+    .choice:hover { transform: translateY(-1px); }
+    .choice-selected-go { background:#166534; border-color:#22c55e; color:#fff; }
+    .choice-selected-nogo { background:#991b1b; border-color:#f87171; color:#fff; }
+    .choice-selected-1 { background:#7f1d1d; border-color:#fb7185; color:#fff; }
+    .choice-selected-2 { background:#854d0e; border-color:#fbbf24; color:#fff; }
+    .choice-selected-3 { background:#1d4ed8; border-color:#60a5fa; color:#fff; }
+    .choice-selected-4 { background:#166534; border-color:#4ade80; color:#fff; }
+    .toast { animation: toast-in .22s ease-out both; }
+    @keyframes toast-in { from { opacity:0; transform: translateY(12px); } to { opacity:1; transform:translateY(0); } }
+    @media print { .no-print { display:none !important; } body { background:#fff; color:#111827; } .panel { background:#fff; border-color:#cbd5e1; box-shadow:none; } }
+  </style>
+</head>
+<body class="site-background min-h-screen text-slate-100 antialiased">
+  <div class="grid-overlay pointer-events-none fixed inset-0"></div>
+
+  <header class="no-print sticky top-0 z-40 border-b border-white/10 bg-slate-950/80 backdrop-blur-xl">
+    <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
+      <button type="button" onclick="goHome()" class="group flex min-w-0 items-center gap-3 text-left" aria-label="Return to event hub">
+        <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-brand-500/50 bg-brand-600 shadow-lg shadow-brand-950/40">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7" transform="rotate(180 12 12)"/></svg>
+        </span>
+        <span class="min-w-0">
+          <span class="block truncate text-sm font-black tracking-[.2em] text-white sm:text-base">1-327 IN</span>
+          <span class="block truncate text-[10px] font-bold uppercase tracking-[.16em] text-slate-400">Bulldog Evaluation Hub</span>
+        </span>
+      </button>
+      <div class="flex items-center gap-2">
+        <button id="nav-home" type="button" onclick="goHome()" class="hidden rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-bold text-slate-200 transition hover:border-slate-500 hover:bg-slate-700 sm:px-4">Events</button>
+        <button type="button" onclick="toggleAdmin()" class="rounded-lg border border-brand-700/70 bg-brand-900/30 px-3 py-2 text-xs font-bold text-brand-200 transition hover:bg-brand-800/50 sm:px-4">
+          <span id="admin-button-text">Admin tools</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="relative mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:py-10">
+    <!-- HOME -->
+    <section id="view-home">
+      <div class="mb-8 grid gap-5 lg:grid-cols-[1fr_auto] lg:items-end">
+        <div>
+          <div class="mb-3 inline-flex items-center gap-2 rounded-full border border-brand-400/25 bg-brand-950/40 px-3 py-1 text-[11px] font-bold uppercase tracking-[.14em] text-brand-200">
+            <span class="h-1.5 w-1.5 rounded-full bg-brand-400"></span> Training management workspace
+          </div>
+          <h1 class="max-w-3xl text-3xl font-black tracking-tight text-white sm:text-4xl">Evaluation &amp; training hub</h1>
+          <p class="mt-3 max-w-2xl text-sm leading-6 text-slate-400 sm:text-base">Build evaluation sheets, save unit-level assessments in this browser, and review a clear roll-up of results.</p>
+        </div>
+        <div class="panel grid grid-cols-2 divide-x divide-slate-700/70 overflow-hidden rounded-xl text-center">
+          <div class="px-5 py-3"><p id="event-count" class="text-xl font-black text-white">0</p><p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Events</p></div>
+          <div class="px-5 py-3"><p id="evaluation-count" class="text-xl font-black text-white">0</p><p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Saved evaluations</p></div>
+        </div>
+      </div>
+
+      <div id="events-grid" class="grid gap-5 md:grid-cols-2 xl:grid-cols-3"></div>
+      <div class="mt-8 flex flex-wrap items-center justify-center gap-3">
+        <button type="button" onclick="createNewEvent()" class="rounded-xl bg-brand-600 px-5 py-3 text-sm font-extrabold text-white shadow-lg shadow-brand-950/40 transition hover:-translate-y-0.5 hover:bg-brand-500">+ Create custom event</button>
+        <button type="button" onclick="downloadBackup()" class="rounded-xl border border-slate-700 bg-slate-900/80 px-5 py-3 text-sm font-bold text-slate-200 transition hover:border-slate-500 hover:bg-slate-800">Export browser backup</button>
+      </div>
+      <p class="mt-4 text-center text-xs text-slate-500">Data is stored only in this browser using local storage. Export a backup before clearing browser data or moving devices.</p>
+    </section>
+
+    <!-- EVENT -->
+    <section id="view-event" class="hidden">
+      <div class="panel mb-6 rounded-2xl p-5 sm:p-6">
+        <div class="flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
+          <div>
+            <div id="event-scope-badge" class="mb-2 inline-flex rounded-full border border-brand-400/25 bg-brand-950/40 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[.14em] text-brand-200">Platoon level</div>
+            <h1 id="event-title" class="text-2xl font-black tracking-tight text-white sm:text-3xl"></h1>
+            <p id="event-desc" class="mt-2 text-sm text-slate-400"></p>
+          </div>
+          <div class="flex rounded-xl border border-slate-700 bg-slate-950/60 p-1">
+            <button id="tab-grade" type="button" onclick="switchTab('grade')" class="flex-1 rounded-lg px-4 py-2.5 text-xs font-bold sm:px-6">Grade sheet</button>
+            <button id="tab-rankings" type="button" onclick="switchTab('rankings')" class="flex-1 rounded-lg px-4 py-2.5 text-xs font-bold text-slate-400 hover:text-white sm:px-6">Rankings &amp; stats</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- GRADE -->
+      <div id="subview-grade" class="space-y-6">
+        <section class="panel rounded-2xl p-5 sm:p-6">
+          <div class="mb-5 flex items-center justify-between border-b border-slate-700/70 pb-4">
+            <div><p class="text-xs font-bold uppercase tracking-[.16em] text-brand-300">Evaluation record</p><h2 class="mt-1 text-lg font-black text-white">Administrative &amp; leadership data</h2></div>
+            <span id="form-status" class="rounded-full bg-slate-800 px-3 py-1 text-xs font-bold text-slate-400">Not saved</span>
+          </div>
+          <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            <label class="field-label">Unit to evaluate<select id="select-unit" onchange="loadUnitData()" class="field-input"></select></label>
+            <label class="field-label">Evaluator (rank &amp; name)<input id="evaluator-name" class="field-input" type="text" autocomplete="name" placeholder="e.g., SFC Firstname Lastname" /></label>
+            <label class="field-label">Evaluation date<input id="eval-date" class="field-input" type="date" /></label>
+            <label class="field-label"><span id="leader-1-label">Leader name</span><input id="leader-1-name" class="field-input" type="text" /></label>
+            <label class="field-label"><span id="leader-2-label">Co-leader name</span><input id="leader-2-name" class="field-input" type="text" /></label>
+            <label id="leader-3-box" class="field-label"><span id="leader-3-label">Additional leader name</span><input id="leader-3-name" class="field-input" type="text" /></label>
+            <label class="field-label">OPORD brief duration (minutes)<input id="brief-duration" class="field-input" type="number" min="0" placeholder="e.g., 45" /></label>
+          </div>
+        </section>
+
+        <section class="panel rounded-2xl p-5 sm:p-6">
+          <div class="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-slate-700/70 pb-4"><div><p class="text-xs font-bold uppercase tracking-[.16em] text-brand-300">Module 01</p><h2 class="mt-1 text-lg font-black text-white">Troop Leading Procedures</h2></div><span id="tlp-score" class="rounded-lg border border-slate-700 bg-slate-950/70 px-3 py-2 text-sm font-black text-white">--%</span></div>
+          <p class="mb-4 text-sm text-slate-400">Record each planning checkpoint as GO or NO-GO.</p>
+          <div id="tlp-container" class="grid gap-3 lg:grid-cols-2"></div>
+        </section>
+
+        <section id="day-module" class="panel rounded-2xl p-5 sm:p-6"></section>
+        <section id="night-module" class="panel rounded-2xl p-5 sm:p-6"></section>
+
+        <div class="no-print flex flex-col-reverse justify-end gap-3 sm:flex-row">
+          <button type="button" onclick="clearEvaluation()" class="rounded-xl border border-slate-700 bg-slate-900 px-5 py-3 text-sm font-bold text-slate-200 transition hover:bg-slate-800">Clear sheet</button>
+          <button type="button" onclick="saveEvaluation()" class="rounded-xl bg-brand-600 px-7 py-3 text-sm font-black text-white shadow-lg shadow-brand-950/40 transition hover:-translate-y-0.5 hover:bg-brand-500">Save evaluation</button>
+        </div>
+      </div>
+
+      <!-- RANKINGS -->
+      <div id="subview-rankings" class="hidden space-y-6">
+        <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div class="panel rounded-2xl p-5"><p class="text-[10px] font-bold uppercase tracking-[.15em] text-slate-500">Top unit</p><p id="top-unit" class="mt-3 text-lg font-black leading-6 text-brand-300">--</p></div>
+          <div class="panel rounded-2xl p-5"><p class="text-[10px] font-bold uppercase tracking-[.15em] text-slate-500">ABU average</p><p id="avg-abu" class="mt-3 text-3xl font-black text-white">--</p></div>
+          <div class="panel rounded-2xl p-5"><p class="text-[10px] font-bold uppercase tracking-[.15em] text-slate-500">Bushmaster average</p><p id="avg-bush" class="mt-3 text-3xl font-black text-white">--</p></div>
+          <div class="panel rounded-2xl p-5"><p class="text-[10px] font-bold uppercase tracking-[.15em] text-slate-500">Coldsteel average</p><p id="avg-cold" class="mt-3 text-3xl font-black text-white">--</p></div>
+        </div>
+        <section class="panel overflow-hidden rounded-2xl">
+          <div class="flex flex-col justify-between gap-3 border-b border-slate-700/70 p-5 sm:flex-row sm:items-center"><div><p class="text-xs font-bold uppercase tracking-[.16em] text-brand-300">Performance roll-up</p><h2 class="mt-1 text-lg font-black text-white">Leaderboard</h2></div><p class="text-xs text-slate-500">Overall score: 20% TLP · 40% Day · 40% Night</p></div>
+          <div class="overflow-x-auto"><table class="w-full min-w-[850px] text-left text-sm"><thead class="bg-slate-950/70 text-[10px] font-bold uppercase tracking-wider text-slate-500"><tr><th class="px-5 py-4">Rank</th><th class="px-5 py-4">Unit</th><th class="px-5 py-4">Leadership</th><th class="px-5 py-4 text-center">TLP</th><th class="px-5 py-4 text-center">Day</th><th class="px-5 py-4 text-center">Night</th><th class="px-5 py-4 text-center">Overall</th><th class="no-print px-5 py-4 text-center">Action</th></tr></thead><tbody id="rankings-tbody" class="divide-y divide-slate-800"></tbody></table></div>
+        </section>
+      </div>
+    </section>
+
+    <!-- ADMIN -->
+    <section id="view-admin" class="hidden">
+      <div class="panel rounded-2xl p-5 sm:p-6">
+        <p class="text-xs font-bold uppercase tracking-[.16em] text-brand-300">Browser-local event editor</p>
+        <h1 id="admin-title" class="mt-1 text-2xl font-black tracking-tight text-white sm:text-3xl">Design a custom event</h1>
+        <p class="mt-2 max-w-3xl text-sm leading-6 text-slate-400">Set the roster scope and scoring criteria. Changes are saved only in the current browser.</p>
+      </div>
+      <div class="panel mt-6 rounded-2xl p-5 sm:p-6">
+        <div class="grid gap-4 md:grid-cols-2">
+          <label class="field-label">Event name<input id="admin-event-name" class="field-input" type="text" placeholder="e.g., Platoon Defense LFX" /></label>
+          <label class="field-label">Roster scope<select id="admin-event-scope" class="field-input"><option value="platoon">Platoon level — 9 units</option><option value="squad">Squad level — 36 units</option></select></label>
+        </div>
+        <label class="field-label mt-4">Event description<textarea id="admin-event-desc" class="field-input min-h-24 resize-y" placeholder="Describe the evaluation parameter or standard reference."></textarea></label>
+        <div class="mt-6 grid gap-6 xl:grid-cols-2">
+          <div><div class="mb-2 flex items-baseline justify-between gap-3"><h2 class="border-l-4 border-brand-500 pl-3 text-sm font-black text-white">Module 01: GO / NO-GO checkpoints</h2><span class="text-xs text-slate-500">One per line</span></div><textarea id="admin-tlp-items" class="field-input min-h-[300px] resize-y font-mono text-xs leading-5"></textarea></div>
+          <div><div class="mb-2 flex items-baseline justify-between gap-3"><h2 class="border-l-4 border-brand-500 pl-3 text-sm font-black text-white">Day/night rubric items</h2><span class="text-xs text-slate-500">Category | Task label</span></div><textarea id="admin-rubric-items" class="field-input min-h-[300px] resize-y font-mono text-xs leading-5"></textarea></div>
+        </div>
+        <div class="no-print mt-6 flex flex-col-reverse justify-end gap-3 border-t border-slate-700/70 pt-5 sm:flex-row"><button type="button" onclick="goHome()" class="rounded-xl border border-slate-700 bg-slate-900 px-5 py-3 text-sm font-bold text-slate-200 hover:bg-slate-800">Cancel</button><button type="button" onclick="saveCustomEvent()" class="rounded-xl bg-brand-600 px-6 py-3 text-sm font-black text-white shadow-lg shadow-brand-950/40 hover:bg-brand-500">Save event criteria</button></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="no-print relative border-t border-white/10 bg-slate-950/60 px-4 py-5 text-center text-xs text-slate-500"><p>Bulldog Evaluation Hub · Static browser application</p></footer>
+  <div id="toast-region" class="no-print fixed bottom-5 right-5 z-50 space-y-3" aria-live="polite"></div>
+
+  <script>
+    /*
+      GitHub Pages note: localStorage is not a security boundary. Do not place an
+      admin password, sensitive data, or claims of "secure" access in this file.
+      Use an authenticated backend and approved storage for production data.
+    */
+    const STORAGE_EVENTS = 'bulldog_events_config_v2';
+    const STORAGE_EVAL_PREFIX = 'bulldog_evals_v2_';
+    let selectedEventId = '';
+    let isAdmin = false;
+    let events = {};
+    let evaluations = {};
+    let activeTlp = [];
+    let activeManeuver = emptyManeuver();
+    let activeRubrics = { day: {}, night: {} };
+
+    const defaultTlp = [
+      'WARNORD issued promptly', 'Backward planning timeline established', 'Movement, reconnaissance, and coordination initiated',
+      'Terrain briefed using OAKOC', 'Weather effects addressed', 'Enemy briefed', 'Friendly forces briefed',
+      'Mission statement stated twice', "Commander’s intent articulated", 'Scheme of maneuver briefed',
+      'Actions on objective detailed', 'Contingencies addressed', 'Squad tasks and purposes assigned',
+      'Sustainment and CASEVAC briefed', 'Command and signal briefed', 'Confirmation briefs conducted with squad leaders'
+    ];
+    const defaultRubrics = [
+      ['Conduct an Attack', 'Find enemy'], ['Conduct an Attack', 'Fix enemy'],
+      ['Knock Out a Bunker', 'Movement to assault and support-by-fire positions'], ['Knock Out a Bunker', 'Suppress the enemy'],
+      ['Knock Out a Bunker', 'Key leaders positioned'], ['Knock Out a Bunker', 'Support-by-fire execution'],
+      ['Knock Out a Bunker', 'Shift and lift fires'], ['Knock Out a Bunker', 'Enter bunker and clear'],
+      ['Knock Out a Bunker', 'Inspect, mark, and signal'], ['Actions at LOA', 'Follow through'],
+      ['Actions at LOA', 'Consolidation'], ['Actions at LOA', 'Reorganization'], ['Actions at LOA', 'Reports']
+    ].map(([category, label], index) => ({ key: `rubric_${index + 1}`, category, label }));
+
+    const defaultEvents = {
+      'plt-lfx': { id:'plt-lfx', name:'Platoon Live-Fire (PLT LFX)', desc:'Platoon-level evaluation and doctrinal roll-up matrix.', scope:'platoon', tlp: defaultTlp, rubrics: defaultRubrics },
+      'sqd-lfx': { id:'sqd-lfx', name:'Squad Live-Fire (SQD LFX)', desc:'Squad-level tactical movement and bunker-clearance matrix.', scope:'squad', tlp: defaultTlp, rubrics: defaultRubrics }
+    };
+
+    const companies = ['ABU', 'Bushmaster', 'Coldsteel'];
+    const platoonUnits = buildPlatoonUnits();
+    const squadUnits = buildSquadUnits();
+
+    function buildPlatoonUnits() {
+      const names = { ABU:'ABU', Bushmaster:'Bushmaster', Coldsteel:'Coldsteel' };
+      const output = {};
+      companies.forEach(company => { for (let plt = 1; plt <= 3; plt++) { const id = `${company.slice(0,4).toUpperCase()}-${plt}`; output[id] = { id, company, name: `${plt}${ordinal(plt)} Platoon, ${names[company]} Co.` }; } });
+      return output;
+    }
+    function buildSquadUnits() {
+      const output = {};
+      companies.forEach(company => {
+        for (let plt = 1; plt <= 3; plt++) {
+          for (let squad = 1; squad <= 3; squad++) { const id = `${company.slice(0,4).toUpperCase()}-${plt}-SQD-${squad}`; output[id] = { id, company, name: `${plt}${ordinal(plt)} Platoon — ${squad}${ordinal(squad)} Squad, ${company} Co.` }; }
+          const id = `${company.slice(0,4).toUpperCase()}-${plt}-WPN`; output[id] = { id, company, name: `${plt}${ordinal(plt)} Platoon — Weapons Squad, ${company} Co.` };
+        }
+      });
+      return output;
+    }
+    function ordinal(n) { return n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th'; }
+    function emptyManeuver() { return { day:{ tech:null, aoa:null, cover:null }, night:{ tech:null, aoa:null, cover:null } }; }
+    function today() { return new Date().toISOString().slice(0, 10); }
+    function eventForCurrent() { return events[selectedEventId]; }
+    function unitsFor(event) { return event.scope === 'platoon' ? platoonUnits : squadUnits; }
+    function escapeHtml(value) { const element = document.createElement('div'); element.textContent = String(value ?? ''); return element.innerHTML; }
+    function makeId(prefix = 'event') { return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`; }
+    function safeParse(raw, fallback) { try { return JSON.parse(raw) ?? fallback; } catch { return fallback; } }
+    function toast(message, type = 'success') { const region = document.getElementById('toast-region'); const color = type === 'error' ? 'border-red-400/40 bg-red-950/95 text-red-100' : 'border-emerald-400/30 bg-emerald-950/95 text-emerald-100'; const el = document.createElement('div'); el.className = `toast max-w-sm rounded-xl border px-4 py-3 text-sm font-semibold shadow-2xl ${color}`; el.textContent = message; region.appendChild(el); setTimeout(() => el.remove(), 3800); }
+    function normalizeEvents(data) {
+      if (!data || typeof data !== 'object') return structuredClone(defaultEvents);
+      const normalized = {};
+      Object.values(data).forEach(raw => {
+        if (!raw?.id || !raw?.name) return;
+        normalized[raw.id] = { id:String(raw.id), name:String(raw.name), desc:String(raw.desc || ''), scope:raw.scope === 'squad' ? 'squad' : 'platoon', tlp:Array.isArray(raw.tlp) ? raw.tlp.map(String).filter(Boolean) : [], rubrics:Array.isArray(raw.rubrics) ? raw.rubrics.filter(r => r?.label && r?.category).map((r, i) => ({ key: String(r.key || `rubric_${i + 1}`), label:String(r.label), category:String(r.category) })) : [] };
+      });
+      return Object.keys(normalized).length ? normalized : structuredClone(defaultEvents);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      events = normalizeEvents(safeParse(localStorage.getItem(STORAGE_EVENTS), structuredClone(defaultEvents)));
+      persistEvents();
+      goHome();
+    });
+    function persistEvents() { localStorage.setItem(STORAGE_EVENTS, JSON.stringify(events)); }
+    function eventEvaluations(eventId) { return safeParse(localStorage.getItem(STORAGE_EVAL_PREFIX + eventId), {}); }
+    function persistEvaluations() { localStorage.setItem(STORAGE_EVAL_PREFIX + selectedEventId, JSON.stringify(evaluations)); }
+
+    function goHome() {
+      document.getElementById('view-home').classList.remove('hidden');
+      document.getElementById('view-event').classList.add('hidden');
+      document.getElementById('view-admin').classList.add('hidden');
+      document.getElementById('nav-home').classList.add('hidden');
+      renderHome();
+      window.scrollTo({ top:0, behavior:'smooth' });
+    }
+    function renderHome() {
+      const grid = document.getElementById('events-grid');
+      grid.replaceChildren();
+      const allEvals = Object.keys(events).reduce((total, id) => total + Object.keys(eventEvaluations(id)).length, 0);
+      document.getElementById('event-count').textContent = Object.keys(events).length;
+      document.getElementById('evaluation-count').textContent = allEvals;
+      Object.values(events).forEach(event => {
+        const count = Object.keys(eventEvaluations(event.id)).length;
+        const unitCount = event.scope === 'platoon' ? 9 : 36;
+        const editor = isAdmin ? `<button type="button" data-edit="${escapeHtml(event.id)}" class="rounded-lg border border-slate-700 px-3 py-2.5 text-xs font-bold text-slate-300 transition hover:border-slate-500 hover:bg-slate-800">Edit</button>` : '';
+        const card = document.createElement('article');
+        card.className = 'panel group flex min-h-64 flex-col rounded-2xl p-5 transition duration-200 hover:-translate-y-1 hover:border-brand-400/40 hover:shadow-brand-950/20';
+        card.innerHTML = `<div><div class="mb-5 flex items-center justify-between gap-3"><span class="rounded-full border border-brand-400/20 bg-brand-950/40 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[.14em] text-brand-200">${event.scope} level</span><span class="text-xs font-semibold text-slate-500">${count}/${unitCount} graded</span></div><h2 class="text-xl font-black tracking-tight text-white">${escapeHtml(event.name)}</h2><p class="mt-3 text-sm leading-6 text-slate-400">${escapeHtml(event.desc || 'No description provided.')}</p></div><div class="mt-6 flex gap-2"><button type="button" data-launch="${escapeHtml(event.id)}" class="flex-1 rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-black text-white transition group-hover:bg-brand-500">Open evaluation</button>${editor}</div>`;
+        grid.appendChild(card);
+      });
+      grid.querySelectorAll('[data-launch]').forEach(button => button.addEventListener('click', () => launchEvent(button.dataset.launch)));
+      grid.querySelectorAll('[data-edit]').forEach(button => button.addEventListener('click', () => editEvent(button.dataset.edit)));
+    }
+
+    function launchEvent(eventId) {
+      const event = events[eventId]; if (!event) return;
+      selectedEventId = eventId; evaluations = eventEvaluations(eventId);
+      document.getElementById('event-title').textContent = event.name;
+      document.getElementById('event-desc').textContent = event.desc;
+      document.getElementById('event-scope-badge').textContent = `${event.scope} level · ${event.scope === 'platoon' ? '9 units' : '36 units'}`;
+      document.getElementById('leader-1-label').textContent = event.scope === 'platoon' ? 'Platoon Leader (PL) name' : 'Squad Leader (SL) name';
+      document.getElementById('leader-2-label').textContent = event.scope === 'platoon' ? 'Platoon Sergeant (PSG) name' : 'Alpha Team Leader (TL-A) name';
+      document.getElementById('leader-3-label').textContent = 'Bravo Team Leader (TL-B) name';
+      document.getElementById('leader-3-box').classList.toggle('hidden', event.scope !== 'squad');
+      renderUnitSelect(); renderTlp(); renderIteration('day', 'Day iteration'); renderIteration('night', 'Night iteration'); clearEvaluation();
+      document.getElementById('view-home').classList.add('hidden'); document.getElementById('view-event').classList.remove('hidden'); document.getElementById('view-admin').classList.add('hidden'); document.getElementById('nav-home').classList.remove('hidden');
+      switchTab('grade'); window.scrollTo({ top:0, behavior:'smooth' });
+    }
+    function renderUnitSelect() {
+      const select = document.getElementById('select-unit'); select.replaceChildren();
+      const blank = new Option('Select a unit…', ''); blank.disabled = true; blank.selected = true; select.add(blank);
+      const units = unitsFor(eventForCurrent());
+      companies.forEach(company => { const group = document.createElement('optgroup'); group.label = `${company} Company`; Object.values(units).filter(unit => unit.company === company).forEach(unit => group.add(new Option(unit.name, unit.id))); select.add(group); });
+    }
+    function renderTlp() {
+      const wrapper = document.getElementById('tlp-container'); wrapper.replaceChildren();
+      eventForCurrent().tlp.forEach((label, index) => { const row = document.createElement('div'); row.className = 'flex items-center justify-between gap-4 rounded-xl border border-slate-800 bg-slate-950/45 p-3.5'; row.innerHTML = `<p class="text-sm font-semibold leading-5 text-slate-300"><span class="mr-2 text-xs font-black text-brand-400">${String(index + 1).padStart(2, '0')}</span>${escapeHtml(label)}</p><div class="flex shrink-0 gap-1.5"><button type="button" id="tlp-go-${index}" class="choice rounded-md border border-slate-700 px-3 py-1.5 text-[11px] font-black text-slate-400">GO</button><button type="button" id="tlp-nogo-${index}" class="choice rounded-md border border-slate-700 px-3 py-1.5 text-[11px] font-black text-slate-400">NO-GO</button></div>`; wrapper.appendChild(row); document.getElementById(`tlp-go-${index}`).addEventListener('click', () => setTlp(index, 'go')); document.getElementById(`tlp-nogo-${index}`).addEventListener('click', () => setTlp(index, 'nogo')); });
+    }
+    function renderIteration(iteration, label) {
+      const target = document.getElementById(`${iteration}-module`); const rubrics = eventForCurrent().rubrics;
+      const grouped = rubrics.reduce((acc, rubric) => { (acc[rubric.category] ||= []).push(rubric); return acc; }, {});
+      const groups = Object.entries(grouped).map(([category, items]) => `<div class="mt-6"><h3 class="mb-3 border-l-4 border-brand-500 pl-3 text-sm font-black text-white">${escapeHtml(category)}</h3><div class="space-y-3">${items.map(r => rubricMarkup(iteration, r)).join('')}</div></div>`).join('');
+      target.innerHTML = `<div class="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-slate-700/70 pb-4"><div><p class="text-xs font-bold uppercase tracking-[.16em] text-brand-300">Module ${iteration === 'day' ? '02' : '03'}</p><h2 class="mt-1 text-lg font-black text-white">${label}</h2></div><span id="${iteration}-score" class="rounded-lg border border-slate-700 bg-slate-950/70 px-3 py-2 text-sm font-black text-white">--/100</span></div><div class="grid gap-4 rounded-xl border border-slate-800 bg-slate-950/45 p-4 md:grid-cols-2"><label class="field-label">Hits on target<input id="${iteration}-hits" class="field-input" type="number" min="0" inputmode="numeric" placeholder="Enter number of hits" /></label><label class="field-label">Time on objective (mm:ss)<input id="${iteration}-time" class="field-input" type="text" inputmode="numeric" placeholder="e.g., 14:32" /></label></div><div class="mt-6"><h3 class="mb-3 border-l-4 border-brand-500 pl-3 text-sm font-black text-white">Maneuver execution gates</h3><div class="grid gap-3 md:grid-cols-3">${gateMarkup(iteration, 'tech', 'Appropriate movement techniques to LD?')}${gateMarkup(iteration, 'aoa', 'Used best avenues of approach?')}${gateMarkup(iteration, 'cover', 'Proper use of cover & concealment?')}</div></div><div>${groups || '<p class="mt-6 text-sm text-slate-500">No rubric items configured.</p>'}</div>`;
+      document.getElementById(`${iteration}-hits`).addEventListener('input', () => calculateIterationScore(iteration));
+      ['tech','aoa','cover'].forEach(key => { document.getElementById(`${iteration}-${key}-go`).addEventListener('click', () => setManeuver(iteration, key, 'go')); document.getElementById(`${iteration}-${key}-nogo`).addEventListener('click', () => setManeuver(iteration, key, 'nogo')); });
+      rubrics.forEach(r => [1,2,3,4].forEach(score => document.getElementById(`${iteration}-rubric-${r.key}-${score}`).addEventListener('click', () => setRubric(iteration, r.key, score))));
+    }
+    function gateMarkup(iteration, key, label) { return `<div class="rounded-xl border border-slate-800 bg-slate-950/45 p-4"><p class="min-h-10 text-sm font-semibold leading-5 text-slate-300">${escapeHtml(label)}</p><div class="mt-3 flex gap-2"><button type="button" id="${iteration}-${key}-go" class="choice flex-1 rounded-md border border-slate-700 px-3 py-2 text-[11px] font-black text-slate-400">GO</button><button type="button" id="${iteration}-${key}-nogo" class="choice flex-1 rounded-md border border-slate-700 px-3 py-2 text-[11px] font-black text-slate-400">NO-GO</button></div></div>`; }
+    function rubricMarkup(iteration, rubric) { return `<div class="flex flex-col justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950/45 p-4 lg:flex-row lg:items-center"><p class="text-sm font-semibold text-slate-300">${escapeHtml(rubric.label)}</p><div class="grid grid-cols-4 gap-1.5"><button type="button" id="${iteration}-rubric-${rubric.key}-1" class="choice rounded-md border border-slate-700 px-2 py-2 text-[10px] font-black text-slate-400">N/O</button><button type="button" id="${iteration}-rubric-${rubric.key}-2" class="choice rounded-md border border-slate-700 px-2 py-2 text-[10px] font-black text-slate-400">NOT MET</button><button type="button" id="${iteration}-rubric-${rubric.key}-3" class="choice rounded-md border border-slate-700 px-2 py-2 text-[10px] font-black text-slate-400">MET</button><button type="button" id="${iteration}-rubric-${rubric.key}-4" class="choice rounded-md border border-slate-700 px-2 py-2 text-[10px] font-black text-slate-400">EXCEEDED</button></div></div>`; }
+
+    function setTlp(index, value) { activeTlp[index] = value; ['go','nogo'].forEach(choice => { const button = document.getElementById(`tlp-${choice}-${index}`); button.className = `choice rounded-md border px-3 py-1.5 text-[11px] font-black ${choice === value ? (choice === 'go' ? 'choice-selected-go' : 'choice-selected-nogo') : 'border-slate-700 text-slate-400'}`; }); calculateTlpScore(); }
+    function setManeuver(iteration, key, value) { activeManeuver[iteration][key] = value; ['go','nogo'].forEach(choice => { const button = document.getElementById(`${iteration}-${key}-${choice}`); button.className = `choice flex-1 rounded-md border px-3 py-2 text-[11px] font-black ${choice === value ? (choice === 'go' ? 'choice-selected-go' : 'choice-selected-nogo') : 'border-slate-700 text-slate-400'}`; }); calculateIterationScore(iteration); }
+    function setRubric(iteration, key, score) { activeRubrics[iteration][key] = score; [1,2,3,4].forEach(value => { const button = document.getElementById(`${iteration}-rubric-${key}-${value}`); button.className = `choice rounded-md border px-2 py-2 text-[10px] font-black ${value === score ? `choice-selected-${score}` : 'border-slate-700 text-slate-400'}`; }); calculateIterationScore(iteration); }
+    function calculateTlpScore() { const total = eventForCurrent().tlp.length; const good = activeTlp.filter(value => value === 'go').length; const score = total ? Math.round((good / total) * 100) : 0; document.getElementById('tlp-score').textContent = total ? `${score}% · ${good}/${total}` : 'N/A'; return score; }
+    function calculateIterationScore(iteration) {
+      const rubrics = eventForCurrent().rubrics; const hits = Math.max(0, Number.parseInt(document.getElementById(`${iteration}-hits`).value, 10) || 0); const hitPoints = Math.min(hits, 30);
+      const gatePoints = Object.values(activeManeuver[iteration]).filter(value => value === 'go').length * 5;
+      // Rubrics use 55 points. N/O=0%, Not Met=35%, Met=70%, Exceeded=100%.
+      const scale = { 1:0, 2:.35, 3:.70, 4:1 }; const earned = rubrics.reduce((sum, rubric) => sum + (scale[activeRubrics[iteration][rubric.key]] || 0), 0);
+      const rubricPoints = rubrics.length ? (earned / rubrics.length) * 55 : 0; const score = Math.round(Math.min(100, hitPoints + gatePoints + rubricPoints));
+      document.getElementById(`${iteration}-score`).textContent = `${score}/100`; return score;
+    }
+    function clearEvaluation(preserveUnit = false) {
+      const event = eventForCurrent(); if (!event) return;
+      if (!preserveUnit) document.getElementById('select-unit').value = '';
+      ['evaluator-name','leader-1-name','leader-2-name','leader-3-name','brief-duration','day-hits','day-time','night-hits','night-time'].forEach(id => document.getElementById(id).value = '');
+      document.getElementById('eval-date').value = today(); activeTlp = Array(event.tlp.length).fill(null); activeManeuver = emptyManeuver(); activeRubrics = { day:{}, night:{} };
+      renderTlp(); renderIteration('day','Day iteration'); renderIteration('night','Night iteration'); document.getElementById('tlp-score').textContent = '--%'; document.getElementById('day-score').textContent = '--/100'; document.getElementById('night-score').textContent = '--/100'; setFormStatus('Not saved');
+    }
+    function setFormStatus(message, saved = false) { const element = document.getElementById('form-status'); element.textContent = message; element.className = `rounded-full px-3 py-1 text-xs font-bold ${saved ? 'bg-emerald-950 text-emerald-300' : 'bg-slate-800 text-slate-400'}`; }
+    function readForm() { const event = eventForCurrent(); const unitId = document.getElementById('select-unit').value; return { unitId, evaluatorName:document.getElementById('evaluator-name').value.trim(), evalDate:document.getElementById('eval-date').value, lead1:document.getElementById('leader-1-name').value.trim(), lead2:document.getElementById('leader-2-name').value.trim(), lead3:event.scope === 'squad' ? document.getElementById('leader-3-name').value.trim() : '', briefDuration:document.getElementById('brief-duration').value, dayHits:document.getElementById('day-hits').value, dayTime:document.getElementById('day-time').value.trim(), nightHits:document.getElementById('night-hits').value, nightTime:document.getElementById('night-time').value.trim(), tlp:[...activeTlp], maneuver:structuredClone(activeManeuver), rubric:structuredClone(activeRubrics), tlpScore:calculateTlpScore(), dayScore:calculateIterationScore('day'), nightScore:calculateIterationScore('night') }; }
+    function saveEvaluation() {
+      const record = readForm(); if (!record.unitId) { toast('Select a unit before saving.', 'error'); return; }
+      record.overall = Math.round(record.tlpScore * .20 + record.dayScore * .40 + record.nightScore * .40); record.updatedAt = new Date().toISOString(); evaluations[record.unitId] = record; persistEvaluations(); setFormStatus('Saved', true); toast(`Evaluation saved for ${unitsFor(eventForCurrent())[record.unitId].name}.`);
+    }
+    function loadUnitData() {
+      const unitId = document.getElementById('select-unit').value; if (!unitId) { clearEvaluation(); return; } const record = evaluations[unitId]; if (!record) { clearEvaluation(true); return; }
+      clearEvaluation(true); ['evaluator-name','eval-date','leader-1-name','leader-2-name','leader-3-name','brief-duration','day-hits','day-time','night-hits','night-time'].forEach(id => { const map = { 'evaluator-name':'evaluatorName','eval-date':'evalDate','leader-1-name':'lead1','leader-2-name':'lead2','leader-3-name':'lead3','brief-duration':'briefDuration','day-hits':'dayHits','day-time':'dayTime','night-hits':'nightHits','night-time':'nightTime' }; document.getElementById(id).value = record[map[id]] ?? ''; });
+      (record.tlp || []).forEach((value, index) => value && setTlp(index, value));
+      ['day','night'].forEach(iteration => { ['tech','aoa','cover'].forEach(key => { const value = record.maneuver?.[iteration]?.[key]; if (value) setManeuver(iteration, key, value); }); Object.entries(record.rubric?.[iteration] || {}).forEach(([key,value]) => document.getElementById(`${iteration}-rubric-${key}-${value}`) && setRubric(iteration, key, value)); });
+      setFormStatus(`Loaded · ${record.updatedAt ? new Date(record.updatedAt).toLocaleDateString() : 'saved record'}`, true);
+    }
+
+    function switchTab(tab) { document.getElementById('subview-grade').classList.toggle('hidden', tab !== 'grade'); document.getElementById('subview-rankings').classList.toggle('hidden', tab !== 'rankings'); document.getElementById('tab-grade').className = `flex-1 rounded-lg px-4 py-2.5 text-xs font-bold sm:px-6 ${tab === 'grade' ? 'tab-active' : 'text-slate-400 hover:text-white'}`; document.getElementById('tab-rankings').className = `flex-1 rounded-lg px-4 py-2.5 text-xs font-bold sm:px-6 ${tab === 'rankings' ? 'tab-active' : 'text-slate-400 hover:text-white'}`; if (tab === 'rankings') renderRankings(); }
+    function renderRankings() {
+      const units = unitsFor(eventForCurrent()); const records = Object.values(evaluations); const averages = {}; companies.forEach(company => { const values = records.filter(record => units[record.unitId]?.company === company).map(record => record.overall); averages[company] = values.length ? Math.round(values.reduce((a,b) => a+b,0) / values.length) : null; });
+      document.getElementById('avg-abu').textContent = averages.ABU === null ? '--' : `${averages.ABU}%`; document.getElementById('avg-bush').textContent = averages.Bushmaster === null ? '--' : `${averages.Bushmaster}%`; document.getElementById('avg-cold').textContent = averages.Coldsteel === null ? '--' : `${averages.Coldsteel}%`;
+      const sortedRecords = records.filter(record => units[record.unitId]).sort((a,b) => b.overall - a.overall); const top = sortedRecords[0]; document.getElementById('top-unit').textContent = top ? `${units[top.unitId].name} · ${top.overall}%` : '--';
+      const ranked = Object.values(units).map(unit => ({ unit, record:evaluations[unit.id] || null })).sort((a,b) => (b.record?.overall ?? -1) - (a.record?.overall ?? -1)); const body = document.getElementById('rankings-tbody'); body.replaceChildren(); let rank = 0;
+      ranked.forEach(({unit,record}) => { if (record) rank++; const leadership = record ? (eventForCurrent().scope === 'platoon' ? [record.lead1,record.lead2] : [record.lead1,record.lead2,record.lead3]).filter(Boolean).join(' · ') || '—' : '—'; const row = document.createElement('tr'); row.className = record ? 'transition hover:bg-slate-800/40' : 'opacity-50'; row.innerHTML = `<td class="px-5 py-4 font-black text-slate-400">${record ? rank : '—'}</td><td class="px-5 py-4 font-bold text-white">${escapeHtml(unit.name)}</td><td class="px-5 py-4 text-slate-400">${escapeHtml(leadership)}</td><td class="px-5 py-4 text-center font-bold text-slate-300">${record ? `${record.tlpScore}%` : '—'}</td><td class="px-5 py-4 text-center font-bold text-slate-300">${record ? record.dayScore : '—'}</td><td class="px-5 py-4 text-center font-bold text-slate-300">${record ? record.nightScore : '—'}</td><td class="px-5 py-4 text-center"><span class="rounded-full px-2.5 py-1 text-xs font-black ${record ? 'border border-brand-400/25 bg-brand-950/40 text-brand-200' : 'bg-slate-800 text-slate-400'}">${record ? `${record.overall}%` : 'Ungraded'}</span></td><td class="no-print px-5 py-4 text-center"><button type="button" data-grade-unit="${escapeHtml(unit.id)}" class="rounded-lg bg-slate-800 px-3 py-2 text-[11px] font-black text-slate-100 transition hover:bg-brand-600">Grade</button></td>`; body.appendChild(row); });
+      body.querySelectorAll('[data-grade-unit]').forEach(button => button.addEventListener('click', () => { document.getElementById('select-unit').value = button.dataset.gradeUnit; loadUnitData(); switchTab('grade'); }));
+    }
+
+    function toggleAdmin() { isAdmin = !isAdmin; document.getElementById('admin-button-text').textContent = isAdmin ? 'Close admin' : 'Admin tools'; toast(isAdmin ? 'Admin editor enabled for this browser session.' : 'Admin editor disabled.'); renderHome(); }
+    function createNewEvent() { if (!isAdmin) { toast('Enable Admin tools to create or edit events.', 'error'); return; } selectedEventId = ''; showAdmin({ name:'', desc:'', scope:'platoon', tlp:defaultTlp, rubrics:defaultRubrics }, 'Design a custom event'); }
+    function editEvent(eventId) { if (!isAdmin) { toast('Enable Admin tools to create or edit events.', 'error'); return; } selectedEventId = eventId; showAdmin(events[eventId], `Edit criteria · ${events[eventId].name}`); }
+    function showAdmin(event, title) { document.getElementById('admin-title').textContent = title; document.getElementById('admin-event-name').value = event.name; document.getElementById('admin-event-desc').value = event.desc; document.getElementById('admin-event-scope').value = event.scope; document.getElementById('admin-tlp-items').value = event.tlp.join('\n'); document.getElementById('admin-rubric-items').value = event.rubrics.map(r => `${r.category} | ${r.label}`).join('\n'); document.getElementById('view-home').classList.add('hidden'); document.getElementById('view-event').classList.add('hidden'); document.getElementById('view-admin').classList.remove('hidden'); document.getElementById('nav-home').classList.remove('hidden'); window.scrollTo({ top:0, behavior:'smooth' }); }
+    function saveCustomEvent() {
+      const name = document.getElementById('admin-event-name').value.trim(); const desc = document.getElementById('admin-event-desc').value.trim(); const scope = document.getElementById('admin-event-scope').value; const tlp = document.getElementById('admin-tlp-items').value.split('\n').map(value => value.trim()).filter(Boolean);
+      const rubrics = document.getElementById('admin-rubric-items').value.split('\n').map((line,index) => { const [category,...rest] = line.split('|'); const label = rest.join('|').trim(); return category?.trim() && label ? { key:`rubric_${index + 1}_${slugify(label).slice(0,24)}`, category:category.trim(), label } : null; }).filter(Boolean);
+      if (!name) { toast('Enter an event name.', 'error'); return; } if (!tlp.length) { toast('Add at least one TLP checkpoint.', 'error'); return; } if (!rubrics.length) { toast('Add at least one rubric item in the Category | Task label format.', 'error'); return; }
+      const id = selectedEventId || makeId(slugify(name) || 'event'); events[id] = { id, name, desc, scope, tlp, rubrics }; persistEvents(); toast('Event criteria saved.'); goHome();
+    }
+    function slugify(value) { return value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, ''); }
+    function downloadBackup() { const backup = { exportedAt:new Date().toISOString(), events, evaluations:Object.fromEntries(Object.keys(events).map(id => [id,eventEvaluations(id)])) }; const blob = new Blob([JSON.stringify(backup,null,2)], { type:'application/json' }); const url = URL.createObjectURL(blob); const link = document.createElement('a'); link.href = url; link.download = `bulldog-evaluation-backup-${today()}.json`; document.body.appendChild(link); link.click(); link.remove(); URL.revokeObjectURL(url); toast('Browser backup downloaded.'); }
+  </script>
+  <style>
+    .field-label { display:block; color:#94a3b8; font-size:.75rem; font-weight:700; line-height:1.2; }
+    .field-input { display:block; width:100%; margin-top:.5rem; border:1px solid #334155; border-radius:.65rem; background:rgba(2,6,23,.62); padding:.75rem; color:#f8fafc; font-size:.875rem; outline:none; transition:border-color .15s, box-shadow .15s, background .15s; }
+    .field-input:focus { border-color:#fb7185; background:#0f172a; box-shadow:0 0 0 3px rgba(225,29,72,.18); }
+    .field-input::placeholder { color:#64748b; }
+  </style>
+</body>
+</html>
